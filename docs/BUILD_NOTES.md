@@ -1,5 +1,7 @@
 # Build Notes — attacompute.ai Redesign
 
+> Superseded on 2026-12-22 by the redesign described in `REDESIGN_OPUS56_NOTES.md`. Kept for history.
+
 Date: 2026-11-20  
 Branch: `redesign/texan-site`
 

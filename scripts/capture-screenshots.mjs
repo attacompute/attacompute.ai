@@ -293,40 +293,6 @@ try {
   await capture({ urlPath: "/connect/", width: 1440, height: 900, fullPage: true, outName: "connect-1440.png", waitMs: 1200 });
   await capture({ urlPath: "/connect/", width: 390, height: 844, fullPage: true, outName: "connect-390.png", waitMs: 1200 });
 
-  // Measure hero app window vs content height across 1440x900, 1280x800, 1024x768, 390x844
-  for (const [w, h] of [
-    [1440, 900],
-    [1280, 800],
-    [1024, 768],
-    [390, 844]
-  ]) {
-    await cdp.send("Emulation.setDeviceMetricsOverride", {
-      width: w,
-      height: h,
-      deviceScaleFactor: 1,
-      mobile: w < 500
-    });
-    await cdp.send("Page.navigate", { url: `${baseUrl}/` });
-    await new Promise((r) => setTimeout(r, 900));
-    const res = await cdp.send("Runtime.evaluate", {
-      expression: `(() => {
-        const win = document.querySelector('.hero__window').getBoundingClientRect();
-        const piece = document.querySelector('.hero__window > .ly-piece').getBoundingClientRect();
-        const badges = document.querySelector('.req-badges').getBoundingClientRect();
-        return JSON.stringify({
-          viewport: '${w}x${h}',
-          windowH: Math.round(win.height),
-          contentH: Math.round(piece.height),
-          topClearance: Math.round(piece.top - win.top),
-          bottomClearance: Math.round(win.bottom - piece.bottom),
-          badgesClearInsidePiece: Math.round(piece.bottom - badges.bottom)
-        });
-      })()`,
-      returnByValue: true
-    });
-    console.log("Hero window check:", res.result?.value);
-  }
-
   // Verify console/runtime/CSP errors on /, /connect/, /privacy/, /terms/, /404.html
   await cdp.send("Runtime.enable");
   await cdp.send("Log.enable");
