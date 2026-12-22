@@ -8,10 +8,11 @@ Public website for **attacompute** — an independent AI inference provider (sel
 
 - Static HTML, CSS, and vanilla ES modules deployable directly to **Cloudflare Pages** with zero build server required.
 - Raster logo suite derived from the original rust ant head mark (`assets/brand/logo-mark-{64,128,256,512}.{png,webp}`, `favicon.ico`, PNG favicons at 16/32/48, `apple-touch-icon.png` at 180, `icon-512.png`, `assets/profile.png` at 512×512 for legacy social previews, and 1200×630 `og-image.png`).
-- Self-hosted fonts (`Funnel Display`, `Funnel Sans`, `DM Mono`) in `assets/fonts/` — no third-party font CDNs.
+- Site code in `assets/atta/`: `site.css`, `app.js` (boot and live values), `data.js` (AntSeedStats client shared with `scripts/snapshot.mjs`), `chart.js`, `models.js`, `copy.js`. Design notes: `docs/REDESIGN_OPUS56_NOTES.md`.
+- Self-hosted fonts (`Familjen Grotesk`, `Funnel Sans`, `DM Mono`) in `assets/fonts/` — no third-party font CDNs.
 - Live on-chain telemetry and advertised model pricing from the public [AntSeedStats API](https://antseedstats.com/developers) (CC BY 4.0), with `localStorage` caching, 5-minute background refresh, and a build-time fallback snapshot (`data/snapshot.json`).
 - Dedicated pages & routing:
-  - `/` (`index.html`) — Hero, live stitched stats & daily USDC chart, searchable/sortable models & pricing table, OS-aware AntSeed Desktop download, Desktop/CLI connect guide, trust & Phala TEE verification, FAQ, and contact/footer (`#contact`).
+  - `/` (`index.html`) — Hero, how AntSeed works (`#how`), searchable/sortable models & prices (`#models`), live totals & daily USDC chart (`#stats`), trust (`#trust`), OS-aware Desktop download and CLI setup (`#download`, `#connect`), FAQ (`#faq`), and contact/footer (`#contact`).
   - `/connect/` (`connect/index.html`) — Complete Desktop, direct Buyer CLI (`:8377`), Gateway CLI (`:8379`), and OpenAI SDK connection guide with copy-to-clipboard commands.
   - `/privacy/` & `/terms/` (`privacy/index.html`, `terms/index.html`) — Plain data handling (including Cloudflare Web Analytics and `localStorage` caching) and terms of use.
   - `/404.html` — On-brand 404 fallback page for Cloudflare Pages.
@@ -44,6 +45,8 @@ To regenerate the transparent marks, favicons, app icons, and OG image from the 
 node scripts/render-brand-assets.mjs /path/to/original-logo.png
 # or: BRAND_SOURCE_PNG=/path/to/original-logo.png node scripts/render-brand-assets.mjs
 ```
+
+The social card's layout lives in `scripts/og-card.html`.
 
 ## Public data sources
 

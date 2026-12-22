@@ -537,76 +537,9 @@ for (const [name, size] of [
   console.log(`Wrote ${path.relative(ROOT, profilePath)} (512x512, ${(profilePng.length / 1024).toFixed(1)} KB)`);
 }
 
-/* ------------------------------------------- render OG image (1200x630) via self-contained file:// HTML */
-function fontDataUri(rel) {
-  const b64 = fs.readFileSync(path.join(ROOT, "assets/fonts", rel)).toString("base64");
-  return `data:font/woff2;base64,${b64}`;
-}
-const logoDataUri = `data:image/png;base64,${fs.readFileSync(path.join(OUT_DIR, "logo-mark-512.png")).toString("base64")}`;
-
-const ogHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
-  @font-face { font-family: "Funnel Display"; src: url("${fontDataUri("funnel-display-400-700.woff2")}") format("woff2"); font-weight: 400 700; font-style: normal; }
-  @font-face { font-family: "Funnel Sans"; src: url("${fontDataUri("funnel-sans-400-600.woff2")}") format("woff2"); font-weight: 400 600; font-style: normal; }
-  @font-face { font-family: "DM Mono"; src: url("${fontDataUri("dm-mono-400.woff2")}") format("woff2"); font-weight: 400; font-style: normal; }
-  @font-face { font-family: "DM Mono"; src: url("${fontDataUri("dm-mono-500.woff2")}") format("woff2"); font-weight: 500; font-style: normal; }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body {
-    width: 1200px; height: 630px; overflow: hidden;
-    background: #f5f0e6; color: #1f1916;
-    font-family: "Funnel Sans", system-ui, sans-serif;
-  }
-  .card {
-    width: 1200px; height: 630px; padding: 68px 80px;
-    display: grid; grid-template-columns: 1fr 340px; align-items: center; gap: 56px;
-    position: relative;
-    background: #f5f0e6;
-  }
-  .eyebrow {
-    display: inline-flex; align-items: center; gap: 10px;
-    font-family: "DM Mono", monospace; font-size: 16px; font-weight: 500;
-    color: #a84832; background: #ebe3d5; padding: 8px 16px; border-radius: 999px;
-    border: 1px solid rgba(31, 25, 22, 0.12); width: fit-content; margin-bottom: 24px;
-  }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: #2a7f7e; }
-  h1 {
-    font-family: "Funnel Display", system-ui, sans-serif;
-    font-size: 76px; line-height: 1.02; font-weight: 500; letter-spacing: -0.035em;
-    color: #1f1916; margin-bottom: 22px;
-  }
-  p {
-    font-size: 25px; line-height: 1.45; color: #4c4540; max-width: 640px; margin-bottom: 34px;
-  }
-  .meta {
-    display: flex; gap: 28px; font-family: "DM Mono", monospace; font-size: 17px; color: #1f1916;
-    border-top: 1px solid rgba(31, 25, 22, 0.14); padding-top: 22px;
-  }
-  .meta span { color: #68625d; }
-  .mark-wrap {
-    width: 320px; height: 320px; border-radius: 44px;
-    background: #ebe3d5; border: 1.5px solid rgba(31, 25, 22, 0.12);
-    display: grid; place-items: center; padding: 34px;
-  }
-  .mark-wrap img { width: 252px; height: 252px; display: block; }
-</style></head><body>
-  <div class="card">
-    <div>
-      <div class="eyebrow"><span class="dot"></span>Phala TEE verified · Operated from Texas</div>
-      <h1>attacompute</h1>
-      <p>Independent AI inference peer on the AntSeed network. Pay per request in USDC.</p>
-      <div class="meta">
-        <div>attacompute.ai</div>
-        <span>·</span>
-        <div>Compute, cultivated.</div>
-      </div>
-    </div>
-    <div class="mark-wrap"><img src="${logoDataUri}" alt="" width="252" height="252"></div>
-  </div>
-</body></html>`;
-
-const tmpHtml = path.join(os.tmpdir(), `attacompute-og-${process.pid}.html`);
+/* ------------------------------------------- render OG image (1200x630) from scripts/og-card.html */
 const tmpOg = path.join(os.tmpdir(), `attacompute-og-${process.pid}.png`);
 const ogOut = path.join(OUT_DIR, "og-image.png");
-fs.writeFileSync(tmpHtml, ogHtml);
 
 try {
   await execFileAsync(
@@ -620,7 +553,8 @@ try {
       "--force-device-scale-factor=1",
       "--hide-scrollbars",
       `--screenshot=${tmpOg}`,
-      `file://${tmpHtml}`
+      "--allow-file-access-from-files",
+      `file://${path.join(ROOT, "scripts/og-card.html")}`
     ],
     { timeout: 30000 }
   );
@@ -639,6 +573,5 @@ try {
   fs.writeFileSync(ogOut, ogOpt);
   console.log(`Wrote ${path.relative(ROOT, ogOut)} (1200x630, ${(ogOpt.length / 1024).toFixed(1)} KB)`);
 } finally {
-  fs.rmSync(tmpHtml, { force: true });
   fs.rmSync(tmpOg, { force: true });
 }
