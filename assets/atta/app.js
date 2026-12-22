@@ -1,9 +1,11 @@
-import { BUNDLE_VERSION, loadBundle } from "./data.js";
+import { MODELS_VERSION, STATS_VERSION, loadModels, loadStats } from "./data.js";
 import { initCopyButtons } from "./copy.js";
 import { createChart } from "./chart.js";
 import { createModels } from "./models.js";
 
-const CACHE_KEY = "attacompute_antseedstats_v2";
+const STATS_KEY = "attacompute_antseedstats_v2";
+const MODELS_KEY = "attacompute_models_v1";
+const MODELS_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const REFRESH_MS = 5 * 60 * 1000;
 const $$ = (s) => document.querySelectorAll(s);
 
@@ -14,8 +16,8 @@ const modelsRoot = document.querySelector("[data-models]");
 const chart = chartRoot && createChart(chartRoot);
 const models = modelsRoot && createModels(modelsRoot);
 
-let shownAt = 0;
-let source = "snapshot";
+const stats = { at: null, live: false };
+const list = { at: null, live: false };
 
 function setText(name, value) {
   for (const n of $$(`[data-live="${name}"]`)) if (value != null) n.textContent = value;
@@ -40,53 +42,9 @@ function ago(iso) {
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
 function stamp() {
-  if (!shownAt) return;
-  setText("updated", source === "live" ? `Live, updated ${ago(shownAt)}` : `Saved copy from ${ago(shownAt)}`);
-}
-
-function render(b, from) {
-  source = from;
-  shownAt = b.generated_at;
-  setText("usdc", money(b.totals.micro));
-  setText("settles", count(b.totals.settles));
-  setText("requests", count(b.totals.requests));
-  setText("tokens", compact(b.totals.tokens));
-  if (b.totals.buyers != null) setText("buyers", count(b.totals.buyers));
-  setText("model-count", String(b.models.length));
-
-  const checked = b.checks.same + b.checks.diff;
-  if (checked) setText("checks", `${b.checks.same} of ${checked}`);
-  const passed = b.models.filter((m) => m.check === "SAME").map((m) => m.name);
-  if (passed.length) setText("checked-names", passed.join(", "));
-  for (const n of $$("[data-needs-checks]")) n.hidden = !checked;
-  for (const n of $$("[data-needs-tee]")) n.hidden = !b.tee_advertised;
-
-  for (const k of b.keys) {
-    const name = k.current ? "now" : "old";
-    setText(`${name}-usdc`, money(k.revenue_micro));
-    if (k.first_settle_ts) {
-      const end = k.current ? "today" : monthDay(k.last_settle_ts);
-      setText(`${name}-span`, `${monthDay(k.first_settle_ts)} to ${end}`);
-    }
-  }
-  const free = b.models.find((m) => m.free);
-  if (free) setText("free-id", free.id);
-  if (free) setText("free-name", free.name);
-
-  chart?.update(b);
-  models?.update(b);
-  stamp();
-}
-
-const usable = (b) => b?.v === BUNDLE_VERSION && b.models?.length && b.days?.length;
-
-function readCache() {
-  try {
-    localStorage.removeItem("attacompute_antseedstats_v1");
-    const b = JSON.parse(localStorage.getItem(CACHE_KEY));
-    return usable(b) ? b : null;
-  } catch {
-    return null;
+  if (stats.at) setText("updated", stats.live ? `Live, updated ${ago(stats.at)}` : `Saved copy from ${ago(stats.at)}`);
+  if (list.at) {
+    setText("models-updated", list.live ? `Live, updated ${ago(list.at)}` : `Last live list, from ${ago(list.at)}`);
   }
 }
 
@@ -95,42 +53,141 @@ async function getJson(url) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
-
-async function refresh() {
-  if (document.hidden) return;
+function read(key) {
   try {
-    const b = await loadBundle(getJson);
-    if (!usable(b)) return;
-    render(b, "live");
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(b));
-    } catch {
-      /* storage full or blocked: the page still works */
-    }
+    return JSON.parse(localStorage.getItem(key));
   } catch {
-    if (source === "live") source = "saved"; // keep the last good numbers, say they are saved
+    return null;
+  }
+}
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage full or blocked: the page still works */
+  }
+}
+
+/* Track record: live, then the last saved copy, then data/snapshot.json. */
+
+const goodStats = (b) => b?.v === STATS_VERSION && b.days?.length;
+
+function renderStats(b, live) {
+  stats.at = b.generated_at;
+  stats.live = live;
+  setText("usdc", money(b.totals.micro));
+  setText("settles", count(b.totals.settles));
+  setText("requests", count(b.totals.requests));
+  setText("tokens", compact(b.totals.tokens));
+  if (b.totals.buyers != null) setText("buyers", count(b.totals.buyers));
+  for (const n of $$("[data-needs-tee]")) n.hidden = !b.tee_advertised;
+  for (const k of b.keys) {
+    const name = k.current ? "now" : "old";
+    setText(`${name}-usdc`, money(k.revenue_micro));
+    if (k.first_settle_ts) {
+      const end = k.current ? "today" : monthDay(k.last_settle_ts);
+      setText(`${name}-span`, `${monthDay(k.first_settle_ts)} to ${end}`);
+    }
+  }
+  chart?.update(b);
+  stamp();
+}
+
+async function refreshStats() {
+  try {
+    const b = await loadStats(getJson);
+    if (!goodStats(b)) return;
+    renderStats(b, true);
+    save(STATS_KEY, b);
+  } catch {
+    stats.live = false; // keep the last good numbers, say they are saved
     stamp();
   }
 }
 
-async function startData() {
-  if (!document.querySelector("[data-live]")) return;
-  const cached = readCache();
-  if (cached) render(cached, "saved");
+async function startStats() {
+  if (!chart) return;
+  const cached = read(STATS_KEY);
+  if (goodStats(cached)) renderStats(cached, false);
   else {
     try {
       const snap = await (await fetch("/data/snapshot.json")).json();
-      if (usable(snap)) render(snap, "saved");
+      if (goodStats(snap)) renderStats(snap, false);
     } catch {
       /* the HTML already carries a readable copy */
     }
   }
-  await refresh();
-  setInterval(refresh, REFRESH_MS);
-  setInterval(stamp, 30000);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && Date.now() - Date.parse(shownAt) > REFRESH_MS) refresh();
-  });
+  await refreshStats();
+}
+
+/* Models: live, or the last list this browser fetched live. There is no built-in list to fall back to. */
+
+const goodModels = (b) =>
+  b?.v === MODELS_VERSION && b.models?.length && Date.now() - Date.parse(b.fetched_at) < MODELS_MAX_AGE;
+
+function renderModels(b, live) {
+  list.at = b.fetched_at;
+  list.live = live;
+  const n = b.models.length;
+  setText("model-count", `${n} ${n === 1 ? "model" : "models"}`);
+
+  const checked = b.checks.same + b.checks.diff;
+  setText("checks", checked ? `${b.checks.same} of ${checked} checked models matched the real thing` : null);
+  const passed = b.models.filter((m) => m.check === "SAME").map((m) => m.name);
+  setText("checked-names", passed.length ? ` Ours that matched: ${passed.join(", ")}.` : "");
+
+  const free = b.models.filter((m) => m.free);
+  setText("free-names", free.length ? ` Ours right now: ${free.map((m) => m.name).join(", ")}.` : "");
+  setText("free-id", free[0]?.id ?? "MODEL_ID");
+  for (const el of $$("[data-with-free]")) el.hidden = !free.length;
+  for (const el of $$("[data-without-free]")) el.hidden = free.length > 0;
+
+  models?.update(b.models);
+  stamp();
+}
+
+async function refreshModels() {
+  try {
+    const b = await loadModels(getJson);
+    if (!b.models.length) throw new Error("No models advertised");
+    renderModels(b, true);
+    save(MODELS_KEY, b);
+  } catch {
+    list.live = false;
+    if (list.at) stamp();
+    else models?.unavailable();
+  }
+}
+
+async function startModels() {
+  const cached = read(MODELS_KEY);
+  if (goodModels(cached)) renderModels(cached, false);
+  await refreshModels();
+}
+
+/* Start both, then keep them fresh while the page is visible. */
+
+function startData() {
+  if (!$$("[data-live]").length) return;
+  try {
+    localStorage.removeItem("attacompute_antseedstats_v1");
+  } catch {
+    /* storage blocked */
+  }
+  startStats();
+  startModels();
+  let last = Date.now();
+  const refresh = () => {
+    if (document.hidden || Date.now() - last < REFRESH_MS) return;
+    last = Date.now();
+    if (chart) refreshStats();
+    refreshModels();
+  };
+  setInterval(() => {
+    stamp();
+    refresh();
+  }, 30000);
+  document.addEventListener("visibilitychange", refresh);
 }
 
 /* ---------- Desktop download for this computer ---------- */

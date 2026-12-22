@@ -1,4 +1,4 @@
-// Searchable, filterable, sortable price list.
+// Searchable, filterable, sortable price list. Rows, counts and maker chips all come from the live response.
 import { PEER } from "./data.js";
 
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
@@ -17,7 +17,8 @@ const MAKERS = [
   [/mimo/, "MiMo"],
   [/ergo/, "Ergo"]
 ];
-const makerOf = (m) => MAKERS.find(([re]) => re.test(m.id.toLowerCase()))?.[1] || "Other";
+// A maker this list does not know yet still gets its own chip, named after the model.
+const makerOf = (m) => MAKERS.find(([re]) => re.test(m.id.toLowerCase()))?.[1] || m.name.split(/[\s-]/)[0] || "Other";
 
 export function price(v, free) {
   if (free) return "Free";
@@ -85,6 +86,7 @@ export function createModels(root) {
   }
 
   function render({ announce = false } = {}) {
+    if (!models.length) return; // still loading, or unavailable
     const q = search.value.trim().toLowerCase();
     const get = SORTS[sort.key];
     const list = models
@@ -101,7 +103,7 @@ export function createModels(root) {
 
     if (visible.length) body.replaceChildren(...visible.map(row));
     else {
-      const td = make("td", "empty", "No model here matches that. Try a maker name, such as Claude or Kimi.");
+      const td = make("td", "empty", "No model here matches that. Try a shorter search.");
       td.colSpan = 6;
       const tr = make("tr");
       tr.append(td);
@@ -121,7 +123,8 @@ export function createModels(root) {
 
   function renderChips() {
     const present = [...new Set(models.map(makerOf))];
-    const order = ["All", "Free", ...MAKERS.map((m) => m[1]), "Other"];
+    const known = MAKERS.map((m) => m[1]);
+    const order = ["All", "Free", ...known, ...present.filter((n) => !known.includes(n)).sort(collator.compare)];
     const names = order.filter((n) => n === "All" || (n === "Free" ? models.some((m) => m.free) : present.includes(n)));
     if (!names.includes(maker)) maker = "All";
     chips.replaceChildren(
@@ -168,12 +171,26 @@ export function createModels(root) {
     body.children[from]?.querySelector("button")?.focus({ preventScroll: true });
   });
 
+  function setState(state) {
+    root.dataset.state = state;
+    root.querySelector(".prices").setAttribute("aria-busy", String(state === "loading"));
+    root.querySelector("[data-models-off]").hidden = state !== "unavailable";
+  }
+
   return {
-    update(bundle) {
-      const next = JSON.stringify(bundle.models);
-      if (next === signature || body.contains(document.activeElement)) return;
+    unavailable() {
+      models = [];
+      signature = "";
+      body.replaceChildren();
+      setState("unavailable");
+      status.textContent = "Live model list is unavailable right now";
+    },
+    update(list) {
+      setState("ready");
+      const next = JSON.stringify(list);
+      if (next === signature || (signature && body.contains(document.activeElement))) return;
       signature = next;
-      models = bundle.models;
+      models = list;
       renderChips();
       render();
     }

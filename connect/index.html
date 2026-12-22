@@ -57,7 +57,7 @@
         <li><span>Download and open AntSeed Desktop.</span></li>
         <li><span>Choose <strong>Private</strong> above the prompt if you only want sellers that advertise TEE attestation, like us.</span></li>
         <li><span>Pick a model, then pick <strong>attacompute</strong> (<code>6c8044f5&hellip;3fa139</code>) as the seller.</span></li>
-        <li><span>Start with a free model such as <code><span data-live="free-id">minimax-m3.1-flash</span></code>, or select your balance to add funds by card, where available, or in USDC on Base.</span></li>
+        <li><span>Start with a free model<span data-with-free hidden> such as <code><span data-live="free-id">MODEL_ID</span></code></span>, or select your balance to add funds by card, where available, or in USDC on Base.</span></li>
         <li><span>Open <strong>Agents &amp; apps</strong> to connect the other tools on your computer.</span></li>
       </ol>
       <div><a class="btn" data-download href="https://antseed.com/docs/desktop/">Get AntSeed Desktop</a></div>
@@ -82,13 +82,14 @@ Then send my requests to the provider attacompute, peer 6c8044f5e6fb2ad70dd31fd7
       <p>In a second terminal, pin attacompute:</p>
       <div class="code"><pre tabindex="0"><code id="c-pin">antseed buyer connection set \
   --peer 6c8044f5e6fb2ad70dd31fd7a20fae05a73fa139</code></pre><span class="copy"><button type="button" data-copy="c-pin" aria-label="Copy pin command">Copy</button><span role="status"></span></span></div>
-      <p>Send a request to a free model:</p>
+      <p>Send a request:</p>
       <div class="code"><pre tabindex="0"><code id="c-curl">curl http://localhost:8377/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "6c8044f5e6fb2ad70dd31fd7a20fae05a73fa139@<span data-live="free-id">minimax-m3.1-flash</span>",
+    "model": "6c8044f5e6fb2ad70dd31fd7a20fae05a73fa139@<span data-live="free-id">MODEL_ID</span>",
     "messages": [{"role": "user", "content": "Hello from Texas"}]
   }'</code></pre><span class="copy"><button type="button" data-copy="c-curl" aria-label="Copy curl example">Copy</button><span role="status"></span></span></div>
+      <p data-without-free>Replace <code>MODEL_ID</code> with an ID from <a href="/#models">our live model list</a>.</p>
       <p>For paid models, get your address for USDC on Base:</p>
       <div class="code"><pre tabindex="0"><code id="c-deposit">antseed buyer deposit --no-watch</code></pre><span class="copy"><button type="button" data-copy="c-deposit" aria-label="Copy deposit command">Copy</button><span role="status"></span></span></div>
     </div>
@@ -106,9 +107,10 @@ Then send my requests to the provider attacompute, peer 6c8044f5e6fb2ad70dd31fd7
   -H "Authorization: Bearer $ANTSEED_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "6c8044f5e6fb2ad70dd31fd7a20fae05a73fa139@<span data-live="free-id">minimax-m3.1-flash</span>",
+    "model": "6c8044f5e6fb2ad70dd31fd7a20fae05a73fa139@<span data-live="free-id">MODEL_ID</span>",
     "messages": [{"role": "user", "content": "Hello from Texas"}]
   }'</code></pre><span class="copy"><button type="button" data-copy="c-gwcurl" aria-label="Copy gateway curl example">Copy</button><span role="status"></span></span></div>
+      <p data-without-free>Replace <code>MODEL_ID</code> with an ID from <a href="/#models">our live model list</a>.</p>
       <p class="links"><a href="https://antseed.com/docs/gateway/" target="_blank" rel="noopener noreferrer">Gateway docs</a></p>
     </div>
   </section>
@@ -123,10 +125,11 @@ client = OpenAI(
     api_key="antseed",  # on port 8379, use your gateway key
 )
 reply = client.chat.completions.create(
-    model="6c8044f5e6fb2ad70dd31fd7a20fae05a73fa139@<span data-live="free-id">minimax-m3.1-flash</span>",
+    model="6c8044f5e6fb2ad70dd31fd7a20fae05a73fa139@<span data-live="free-id">MODEL_ID</span>",
     messages=[{"role": "user", "content": "Hello from Texas"}],
 )
 print(reply.choices[0].message.content)</code></pre><span class="copy"><button type="button" data-copy="c-py" aria-label="Copy Python example">Copy</button><span role="status"></span></span></div>
+      <p data-without-free>Replace <code>MODEL_ID</code> with an ID from <a href="/#models">our live model list</a>.</p>
       <p class="links"><a href="/#models">Copy other model IDs</a><a href="https://antseed.com/docs/quickstart/" target="_blank" rel="noopener noreferrer">AntSeed quickstart</a></p>
     </div>
   </section>

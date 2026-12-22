@@ -10,7 +10,8 @@ Public website for **attacompute** — an independent AI inference provider (sel
 - Raster logo suite derived from the original rust ant head mark (`assets/brand/logo-mark-{64,128,256,512}.{png,webp}`, `favicon.ico`, PNG favicons at 16/32/48, `apple-touch-icon.png` at 180, `icon-512.png`, `assets/profile.png` at 512×512 for legacy social previews, and 1200×630 `og-image.png`).
 - Site code in `assets/atta/`: `site.css`, `app.js` (boot and live values), `data.js` (AntSeedStats client shared with `scripts/snapshot.mjs`), `chart.js`, `models.js`, `copy.js`. Design notes: `docs/REDESIGN_OPUS56_NOTES.md`.
 - Self-hosted fonts (`Familjen Grotesk`, `Funnel Sans`, `DM Mono`) in `assets/fonts/` — no third-party font CDNs.
-- Live on-chain telemetry and advertised model pricing from the public [AntSeedStats API](https://antseedstats.com/developers) (CC BY 4.0), with `localStorage` caching, 5-minute background refresh, and a build-time fallback snapshot (`data/snapshot.json`).
+- Track record (totals, daily chart) from the public [AntSeedStats API](https://antseedstats.com/developers) (CC BY 4.0), with `localStorage` caching, 5-minute refresh, and a committed fallback (`data/snapshot.json`).
+- Models, prices, model counts and free-model examples come **only** from the live `/sellers/<address>/models` endpoint. Nothing about models is written in the HTML or the snapshot, so a model added on AntSeed appears on its own. If the API is unreachable, the site shows the last list this browser fetched live (up to 7 days old, labelled), or a message linking to AntSeedStats.
 - Dedicated pages & routing:
   - `/` (`index.html`) — Hero, how AntSeed works (`#how`), searchable/sortable models & prices (`#models`), live totals & daily USDC chart (`#stats`), trust (`#trust`), OS-aware Desktop download and CLI setup (`#download`, `#connect`), FAQ (`#faq`), and contact/footer (`#contact`).
   - `/connect/` (`connect/index.html`) — Complete Desktop, direct Buyer CLI (`:8377`), Gateway CLI (`:8379`), and OpenAI SDK connection guide with copy-to-clipboard commands.
@@ -33,7 +34,7 @@ Then visit `http://localhost:3000` (or `http://localhost:8080`).
 
 ## Refreshing the fallback snapshot
 
-The site fetches live data client-side from `https://antseedstats.com/api/v1` and falls back to `data/snapshot.json` if the API is unreachable. To refresh the committed snapshot from the public AntSeedStats API:
+The track record is fetched live from `https://antseedstats.com/api/v1` and falls back to `data/snapshot.json` if the API is unreachable. The snapshot holds no model data. To refresh the committed snapshot from the public AntSeedStats API:
 
 ```bash
 node scripts/snapshot.mjs

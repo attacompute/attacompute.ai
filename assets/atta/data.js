@@ -1,15 +1,18 @@
 // Public AntSeedStats data for attacompute (CC BY 4.0).
-// Shared by the site (browser) and scripts/snapshot.mjs (Node), so both read the API the same way.
+// loadStats() is shared by the site (browser) and scripts/snapshot.mjs (Node).
+// loadModels() is only ever called by the browser: models, prices and counts are always read live
+// and are never written into the HTML or data/snapshot.json.
 //
 // AntSeedStats joins both attacompute addresses into ONE seller record: asking for either
 // address returns the same lifetime totals. Never add the two responses together.
-// loadBundle() only sums them if the API ever returns two separate records again.
+// loadStats() only sums them if the API ever returns two separate records again.
 
 export const API_BASE = "https://antseedstats.com/api/v1";
 export const PEER = "6c8044f5e6fb2ad70dd31fd7a20fae05a73fa139";
 export const CURRENT = `0x${PEER}`;
 export const ORIGINAL = "0xd5e7d5950b6cc71c095da4ace0c0cb8495667be0";
-export const BUNDLE_VERSION = 2;
+export const STATS_VERSION = 3;
+export const MODELS_VERSION = 1;
 
 const FIRST_DAY = "2026-05-01";
 const num = (v) => Number(v || 0);
@@ -69,13 +72,24 @@ function mergeDays(a, b) {
 }
 
 /** @param {(url: string) => Promise<any>} getJson */
-export async function loadBundle(getJson) {
+export async function loadModels(getJson) {
+  const data = (await getJson(`${API_BASE}/sellers/${CURRENT}/models`))?.data;
+  if (!Array.isArray(data?.advertised)) throw new Error("Unexpected models response");
+  return {
+    v: MODELS_VERSION,
+    fetched_at: new Date().toISOString(),
+    checks: { same: num(data.model_checks?.same), diff: num(data.model_checks?.diff) },
+    models: toModels(data)
+  };
+}
+
+/** @param {(url: string) => Promise<any>} getJson */
+export async function loadStats(getJson) {
   const today = new Date().toISOString().slice(0, 10);
   const daily = (a) => `${API_BASE}/sellers/${a}/daily?from=${FIRST_DAY}&to=${today}`;
-  const [seller, series, catalog] = await Promise.all([
+  const [seller, series] = await Promise.all([
     getJson(`${API_BASE}/sellers/${CURRENT}`),
-    getJson(daily(CURRENT)),
-    getJson(`${API_BASE}/sellers/${CURRENT}/models`)
+    getJson(daily(CURRENT))
   ]);
   const s = seller?.data;
   if (!s?.address) throw new Error("Unexpected seller response");
@@ -107,20 +121,17 @@ export async function loadBundle(getJson) {
     }
   }
 
-  const checks = s.model_checks || catalog?.data?.model_checks || {};
   return {
-    v: BUNDLE_VERSION,
+    v: STATS_VERSION,
     generated_at: new Date().toISOString(),
     attribution: "Data: AntSeedStats (antseedstats.com), CC BY 4.0",
     totals,
     rank: s.rank ?? null,
     tee_advertised: Boolean(s.tee_advertised),
-    checks: { same: num(checks.same), diff: num(checks.diff) },
     verification: (s.verification || [])
       .filter((v) => v.verified)
       .map((v) => ({ kind: v.kind, target: v.target })),
     keys,
-    days,
-    models: toModels(catalog?.data)
+    days
   };
 }

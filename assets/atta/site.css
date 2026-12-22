@@ -316,6 +316,16 @@
   .prices .is-free td { font-weight: 500; color: #3d6421; }
   .prices .empty { text-align: left; padding-block: 2rem; font-family: var(--text); white-space: normal; }
   .prices .unit { display: none; }
+  .prices .wait { color: transparent; }
+  .prices .wait span, .prices .wait code { border-radius: 5px; background: var(--tint); }
+  .prices .wait .name { display: inline-block; width: 11rem; max-width: 100%; }
+  .prices .wait .id { width: 8rem; }
+  .prices .wait td > span:not(.unit) { display: inline-block; width: 3.6rem; }
+  .prices .wait .unit { background: none; }
+  .prices .wait td:last-child > span { width: 4.9rem; min-height: 2.25rem; }
+  [data-state="unavailable"] :is(.tools, .prices, .prices__foot) { display: none; }
+  .off { padding: 1.5rem; border-radius: var(--radius); background: var(--tint); }
+  .off p + p { margin-top: 0.4rem; }
   .prices__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 1.5rem; }
   @container (width < 46rem) {
     .prices table, .prices tbody { display: block; }
